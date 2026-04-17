@@ -17,8 +17,9 @@ import matplotlib.pyplot as plt
 class ImageLabel(QLabel):
     """自定义图像显示标签，支持鼠标跟踪和拖拽"""
     
-    def __init__(self, parent=None):
+    def __init__(self, parent=None, main_window=None):
         super().__init__(parent)
+        self.main_window = main_window
         self.setAlignment(Qt.AlignCenter)
         self.setAcceptDrops(True)
         self.setMouseTracking(True)
@@ -108,18 +109,18 @@ class ImageLabel(QLabel):
     
     def mouseMoveEvent(self, event):
         """鼠标移动事件"""
-        if self.original_image is None:
+        if self.original_image is None or self.main_window is None:
             return
         
         image_pos = self.get_image_pos(event.pos())
         if image_pos is None:
             # 鼠标不在图像范围内
-            self.parent().parent().hide_pixel_info()
+            self.main_window.hide_pixel_info()
         else:
             # 获取像素值
             try:
                 pixel = self.original_image.getpixel((image_pos.x(), image_pos.y()))
-                self.parent().parent().show_pixel_info(
+                self.main_window.show_pixel_info(
                     image_pos.x(), 
                     image_pos.y(), 
                     pixel
@@ -129,7 +130,8 @@ class ImageLabel(QLabel):
     
     def leaveEvent(self, event):
         """鼠标离开事件"""
-        self.parent().parent().hide_pixel_info()
+        if self.main_window is not None:
+            self.main_window.hide_pixel_info()
     
     def dragEnterEvent(self, event: QDragEnterEvent):
         """拖拽进入事件"""
@@ -144,8 +146,8 @@ class ImageLabel(QLabel):
             urls = event.mimeData().urls()
             if urls:
                 file_path = urls[0].toLocalFile()
-                if self.is_valid_image(file_path):
-                    self.parent().parent().load_image(file_path)
+                if self.is_valid_image(file_path) and self.main_window is not None:
+                    self.main_window.load_image(file_path)
                     event.acceptProposedAction()
                 else:
                     QMessageBox.warning(self, "错误", f"不支持的文件格式: {os.path.basename(file_path)}")
@@ -248,7 +250,7 @@ class ImageAnalyzer(QMainWindow):
         left_layout.addLayout(control_layout)
         
         # 图像显示区域
-        self.image_label = ImageLabel(self)
+        self.image_label = ImageLabel(self, main_window=self)
         
         # 添加滚动区域
         scroll_area = QScrollArea()
