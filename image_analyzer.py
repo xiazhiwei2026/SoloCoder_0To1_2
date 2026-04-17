@@ -464,9 +464,9 @@ class ImageAnalyzer(QMainWindow):
         hist_layout.addWidget(hist_title)
         
         # 创建三个直方图画布
-        self.r_hist = HistogramCanvas(title="R通道直方图")
-        self.g_hist = HistogramCanvas(title="G通道直方图")
-        self.b_hist = HistogramCanvas(title="B通道直方图")
+        self.r_hist = HistogramCanvas(title="R通道")
+        self.g_hist = HistogramCanvas(title="G通道")
+        self.b_hist = HistogramCanvas(title="B通道")
         
         hist_layout.addWidget(self.r_hist)
         hist_layout.addWidget(self.g_hist)
