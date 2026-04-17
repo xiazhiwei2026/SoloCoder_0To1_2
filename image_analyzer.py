@@ -39,16 +39,25 @@ class ImageLabel(QLabel):
     
     def pil_to_qpixmap(self, image):
         """将PIL图像转换为QPixmap"""
-        if image.mode == "RGB":
-            qim = QImage(image.data, image.width, image.height, 
-                         image.width * 3, QImage.Format_RGB888)
-        elif image.mode == "RGBA":
-            qim = QImage(image.data, image.width, image.height, 
-                         image.width * 4, QImage.Format_RGBA8888)
-        else:
+        # 转换为RGB模式
+        if image.mode != "RGB":
             image = image.convert("RGB")
-            qim = QImage(image.data, image.width, image.height, 
-                         image.width * 3, QImage.Format_RGB888)
+        
+        # 获取图像数据
+        data = np.array(image)
+        
+        # RGB格式在Qt中需要转换为BGR
+        data = data[:, :, ::-1].copy()
+        
+        # 创建QImage
+        qim = QImage(
+            data.data, 
+            data.shape[1], 
+            data.shape[0], 
+            data.shape[1] * 3, 
+            QImage.Format_RGB888
+        )
+        
         return QPixmap.fromImage(qim)
     
     def update_display(self):
@@ -163,7 +172,7 @@ class HistogramCanvas(FigureCanvas):
     """直方图显示画布"""
     
     def __init__(self, parent=None, title=""):
-        self.fig = Figure(figsize=(4, 3), dpi=80)
+        self.fig = Figure(figsize=(5, 4), dpi=100)
         self.axes = self.fig.add_subplot(111)
         self.title = title
         super().__init__(self.fig)
@@ -179,10 +188,13 @@ class HistogramCanvas(FigureCanvas):
         self.axes.hist(data, bins=256, range=(0, 256), color=color, alpha=0.7)
         
         # 设置标题和标签
-        self.axes.set_title(self.title, fontsize=12)
-        self.axes.set_xlabel('像素值', fontsize=10)
-        self.axes.set_ylabel('频数', fontsize=10)
+        self.axes.set_title(self.title, fontsize=14, fontweight='bold')
+        self.axes.set_xlabel('像素值', fontsize=12)
+        self.axes.set_ylabel('频数', fontsize=12)
         self.axes.set_xlim(0, 255)
+        
+        # 设置刻度标签大小
+        self.axes.tick_params(axis='both', which='major', labelsize=10)
         
         # 设置网格
         self.axes.grid(True, alpha=0.3)
@@ -269,19 +281,19 @@ class ImageAnalyzer(QMainWindow):
         # 像素信息显示区域
         pixel_info_frame = QFrame()
         pixel_info_frame.setFrameStyle(QFrame.StyledPanel)
-        pixel_info_frame.setStyleSheet("QFrame { background-color: #ffffff; border-radius: 5px; padding: 10px; }")
+        pixel_info_frame.setStyleSheet("QFrame { background-color: #ffffff; border-radius: 5px; padding: 15px; }")
         pixel_info_layout = QVBoxLayout(pixel_info_frame)
         
         pixel_title = QLabel("鼠标位置信息")
-        pixel_title.setStyleSheet("font-size: 16px; font-weight: bold; color: #333; margin-bottom: 10px;")
+        pixel_title.setStyleSheet("font-size: 18px; font-weight: bold; color: #333; margin-bottom: 15px;")
         pixel_info_layout.addWidget(pixel_title)
         
         # 坐标信息
         coord_layout = QHBoxLayout()
         coord_label = QLabel("坐标:")
-        coord_label.setStyleSheet("font-size: 14px; font-weight: bold;")
+        coord_label.setStyleSheet("font-size: 16px; font-weight: bold;")
         self.coord_value = QLabel("X: -, Y: -")
-        self.coord_value.setStyleSheet("font-size: 14px; color: #555;")
+        self.coord_value.setStyleSheet("font-size: 16px; color: #555;")
         coord_layout.addWidget(coord_label)
         coord_layout.addWidget(self.coord_value)
         coord_layout.addStretch()
@@ -289,7 +301,7 @@ class ImageAnalyzer(QMainWindow):
         
         # RGB信息
         rgb_title = QLabel("像素值 (R, G, B):")
-        rgb_title.setStyleSheet("font-size: 14px; font-weight: bold; margin-top: 10px;")
+        rgb_title.setStyleSheet("font-size: 16px; font-weight: bold; margin-top: 15px;")
         pixel_info_layout.addWidget(rgb_title)
         
         # 通道颜色显示
@@ -298,9 +310,9 @@ class ImageAnalyzer(QMainWindow):
         # R通道
         r_layout = QHBoxLayout()
         r_label = QLabel("R:")
-        r_label.setStyleSheet("font-size: 14px; font-weight: bold; color: #f44336;")
+        r_label.setStyleSheet("font-size: 16px; font-weight: bold; color: #f44336;")
         self.r_value = QLabel("-")
-        self.r_value.setStyleSheet("font-size: 14px; color: #555;")
+        self.r_value.setStyleSheet("font-size: 16px; color: #555;")
         r_layout.addWidget(r_label)
         r_layout.addWidget(self.r_value)
         r_layout.addStretch()
@@ -309,9 +321,9 @@ class ImageAnalyzer(QMainWindow):
         # G通道
         g_layout = QHBoxLayout()
         g_label = QLabel("G:")
-        g_label.setStyleSheet("font-size: 14px; font-weight: bold; color: #4CAF50;")
+        g_label.setStyleSheet("font-size: 16px; font-weight: bold; color: #4CAF50;")
         self.g_value = QLabel("-")
-        self.g_value.setStyleSheet("font-size: 14px; color: #555;")
+        self.g_value.setStyleSheet("font-size: 16px; color: #555;")
         g_layout.addWidget(g_label)
         g_layout.addWidget(self.g_value)
         g_layout.addStretch()
@@ -320,9 +332,9 @@ class ImageAnalyzer(QMainWindow):
         # B通道
         b_layout = QHBoxLayout()
         b_label = QLabel("B:")
-        b_label.setStyleSheet("font-size: 14px; font-weight: bold; color: #2196F3;")
+        b_label.setStyleSheet("font-size: 16px; font-weight: bold; color: #2196F3;")
         self.b_value = QLabel("-")
-        self.b_value.setStyleSheet("font-size: 14px; color: #555;")
+        self.b_value.setStyleSheet("font-size: 16px; color: #555;")
         b_layout.addWidget(b_label)
         b_layout.addWidget(self.b_value)
         b_layout.addStretch()
@@ -335,19 +347,19 @@ class ImageAnalyzer(QMainWindow):
         # 统计信息显示区域
         stats_frame = QFrame()
         stats_frame.setFrameStyle(QFrame.StyledPanel)
-        stats_frame.setStyleSheet("QFrame { background-color: #ffffff; border-radius: 5px; padding: 10px; margin-top: 10px; }")
+        stats_frame.setStyleSheet("QFrame { background-color: #ffffff; border-radius: 5px; padding: 15px; margin-top: 15px; }")
         stats_layout = QVBoxLayout(stats_frame)
         
         stats_title = QLabel("图像统计信息")
-        stats_title.setStyleSheet("font-size: 16px; font-weight: bold; color: #333; margin-bottom: 10px;")
+        stats_title.setStyleSheet("font-size: 18px; font-weight: bold; color: #333; margin-bottom: 15px;")
         stats_layout.addWidget(stats_title)
         
         # 图像尺寸
         size_layout = QHBoxLayout()
         size_label = QLabel("图像尺寸:")
-        size_label.setStyleSheet("font-size: 14px; font-weight: bold;")
+        size_label.setStyleSheet("font-size: 16px; font-weight: bold;")
         self.size_value = QLabel("宽度: -, 高度: -")
-        self.size_value.setStyleSheet("font-size: 14px; color: #555;")
+        self.size_value.setStyleSheet("font-size: 16px; color: #555;")
         size_layout.addWidget(size_label)
         size_layout.addWidget(self.size_value)
         size_layout.addStretch()
@@ -355,7 +367,7 @@ class ImageAnalyzer(QMainWindow):
         
         # 均值信息
         mean_title = QLabel("通道均值:")
-        mean_title.setStyleSheet("font-size: 14px; font-weight: bold; margin-top: 10px;")
+        mean_title.setStyleSheet("font-size: 16px; font-weight: bold; margin-top: 15px;")
         stats_layout.addWidget(mean_title)
         
         mean_layout = QVBoxLayout()
@@ -363,9 +375,9 @@ class ImageAnalyzer(QMainWindow):
         # R均值
         r_mean_layout = QHBoxLayout()
         r_mean_label = QLabel("R均值:")
-        r_mean_label.setStyleSheet("font-size: 14px; color: #f44336;")
+        r_mean_label.setStyleSheet("font-size: 16px; color: #f44336;")
         self.r_mean_value = QLabel("-")
-        self.r_mean_value.setStyleSheet("font-size: 14px; color: #555;")
+        self.r_mean_value.setStyleSheet("font-size: 16px; color: #555;")
         r_mean_layout.addWidget(r_mean_label)
         r_mean_layout.addWidget(self.r_mean_value)
         r_mean_layout.addStretch()
@@ -374,9 +386,9 @@ class ImageAnalyzer(QMainWindow):
         # G均值
         g_mean_layout = QHBoxLayout()
         g_mean_label = QLabel("G均值:")
-        g_mean_label.setStyleSheet("font-size: 14px; color: #4CAF50;")
+        g_mean_label.setStyleSheet("font-size: 16px; color: #4CAF50;")
         self.g_mean_value = QLabel("-")
-        self.g_mean_value.setStyleSheet("font-size: 14px; color: #555;")
+        self.g_mean_value.setStyleSheet("font-size: 16px; color: #555;")
         g_mean_layout.addWidget(g_mean_label)
         g_mean_layout.addWidget(self.g_mean_value)
         g_mean_layout.addStretch()
@@ -385,9 +397,9 @@ class ImageAnalyzer(QMainWindow):
         # B均值
         b_mean_layout = QHBoxLayout()
         b_mean_label = QLabel("B均值:")
-        b_mean_label.setStyleSheet("font-size: 14px; color: #2196F3;")
+        b_mean_label.setStyleSheet("font-size: 16px; color: #2196F3;")
         self.b_mean_value = QLabel("-")
-        self.b_mean_value.setStyleSheet("font-size: 14px; color: #555;")
+        self.b_mean_value.setStyleSheet("font-size: 16px; color: #555;")
         b_mean_layout.addWidget(b_mean_label)
         b_mean_layout.addWidget(self.b_mean_value)
         b_mean_layout.addStretch()
@@ -397,7 +409,7 @@ class ImageAnalyzer(QMainWindow):
         
         # 中位数信息
         median_title = QLabel("通道中位数:")
-        median_title.setStyleSheet("font-size: 14px; font-weight: bold; margin-top: 10px;")
+        median_title.setStyleSheet("font-size: 16px; font-weight: bold; margin-top: 15px;")
         stats_layout.addWidget(median_title)
         
         median_layout = QVBoxLayout()
@@ -405,9 +417,9 @@ class ImageAnalyzer(QMainWindow):
         # R中位数
         r_median_layout = QHBoxLayout()
         r_median_label = QLabel("R中位数:")
-        r_median_label.setStyleSheet("font-size: 14px; color: #f44336;")
+        r_median_label.setStyleSheet("font-size: 16px; color: #f44336;")
         self.r_median_value = QLabel("-")
-        self.r_median_value.setStyleSheet("font-size: 14px; color: #555;")
+        self.r_median_value.setStyleSheet("font-size: 16px; color: #555;")
         r_median_layout.addWidget(r_median_label)
         r_median_layout.addWidget(self.r_median_value)
         r_median_layout.addStretch()
@@ -416,9 +428,9 @@ class ImageAnalyzer(QMainWindow):
         # G中位数
         g_median_layout = QHBoxLayout()
         g_median_label = QLabel("G中位数:")
-        g_median_label.setStyleSheet("font-size: 14px; color: #4CAF50;")
+        g_median_label.setStyleSheet("font-size: 16px; color: #4CAF50;")
         self.g_median_value = QLabel("-")
-        self.g_median_value.setStyleSheet("font-size: 14px; color: #555;")
+        self.g_median_value.setStyleSheet("font-size: 16px; color: #555;")
         g_median_layout.addWidget(g_median_label)
         g_median_layout.addWidget(self.g_median_value)
         g_median_layout.addStretch()
@@ -427,9 +439,9 @@ class ImageAnalyzer(QMainWindow):
         # B中位数
         b_median_layout = QHBoxLayout()
         b_median_label = QLabel("B中位数:")
-        b_median_label.setStyleSheet("font-size: 14px; color: #2196F3;")
+        b_median_label.setStyleSheet("font-size: 16px; color: #2196F3;")
         self.b_median_value = QLabel("-")
-        self.b_median_value.setStyleSheet("font-size: 14px; color: #555;")
+        self.b_median_value.setStyleSheet("font-size: 16px; color: #555;")
         b_median_layout.addWidget(b_median_label)
         b_median_layout.addWidget(self.b_median_value)
         b_median_layout.addStretch()
@@ -442,11 +454,11 @@ class ImageAnalyzer(QMainWindow):
         # 直方图显示区域
         hist_frame = QFrame()
         hist_frame.setFrameStyle(QFrame.StyledPanel)
-        hist_frame.setStyleSheet("QFrame { background-color: #ffffff; border-radius: 5px; padding: 10px; margin-top: 10px; }")
+        hist_frame.setStyleSheet("QFrame { background-color: #ffffff; border-radius: 5px; padding: 15px; margin-top: 15px; }")
         hist_layout = QVBoxLayout(hist_frame)
         
         hist_title = QLabel("三通道直方图")
-        hist_title.setStyleSheet("font-size: 16px; font-weight: bold; color: #333; margin-bottom: 10px;")
+        hist_title.setStyleSheet("font-size: 18px; font-weight: bold; color: #333; margin-bottom: 15px;")
         hist_layout.addWidget(hist_title)
         
         # 创建三个直方图画布
